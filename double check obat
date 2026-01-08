@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Check-In Obat RS</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #27ae60; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 15px; background: #f4f7f6; }
+        
+        .header { text-align: center; margin-bottom: 20px; }
+        .table-container { width: 100%; overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        
+        table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: var(--primary); color: white; font-size: 12px; }
+        
+        .med-cell { background: #eef9ff; }
+        .nurse-cell { background: #fff8ee; }
+        
+        input[type="text"] { width: 90%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+        
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; }
+        .btn-add { background: var(--accent); margin-bottom: 10px; }
+        .btn-send { background: var(--success); font-size: 11px; width: 100%; }
+        .btn-send:disabled { background: #ccc; }
+
+        .nurse-head { font-size: 11px; margin-top: 5px; display: block; width: 80px; margin: 5px auto; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>🏥 Double-Check Pemberian Obat</h2>
+    <button class="btn btn-add" onclick="addRow()">+ Tambah Pasien Baru</button>
+</div>
+
+<div class="table-container">
+    <table id="mainTable">
+        <thead>
+            <tr>
+                <th rowspan="2" style="width: 180px;">Nama Pasien</th>
+                <th colspan="7">7 Benar Obat</th>
+                <th colspan="3">Verifikasi Perawat</th>
+                <th rowspan="2">Aksi</th>
+            </tr>
+            <tr>
+                <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th>
+                <th>Pwt 1 <input type="text" id="headPwt1" class="nurse-head" placeholder="Nama.."></th>
+                <th>Pwt 2 <input type="text" id="headPwt2" class="nurse-head" placeholder="Nama.."></th>
+                <th>Saksi <input type="text" id="headSaksi" class="nurse-head" placeholder="Nama.."></th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+</div>
+
+<script>
+    const SCRIPT_URL = "URL_GOOGLE_SCRIPT_ANDA_DI_SINI";
+
+    function addRow() {
+        const tbody = document.querySelector("#mainTable tbody");
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td><input type="text" class="p-nama" placeholder="Nama Pasien..."></td>
+            <td><input type="checkbox" class="chk"></td><td><input type="checkbox" class="chk"></td>
+            <td><input type="checkbox" class="chk"></td><td><input type="checkbox" class="chk"></td>
+            <td><input type="checkbox" class="chk"></td><td><input type="checkbox" class="chk"></td>
+            <td><input type="checkbox" class="chk"></td>
+            <td><input type="checkbox" class="chk-n"></td><td><input type="checkbox" class="chk-n"></td>
+            <td><input type="checkbox" class="chk-n"></td>
+            <td><button class="btn btn-send" onclick="sendData(this)">Kirim</button></td>
+        `;
+        tbody.appendChild(row);
+    }
+
+    async function sendData(btn) {
+        const row = btn.closest("tr");
+        const checkboxes = row.querySelectorAll('input[type="checkbox"]');
+        const namaPasien = row.querySelector(".p-nama").value;
+
+        if(!namaPasien) return alert("Isi nama pasien!");
+
+        const payload = {
+            nama: namaPasien,
+            obat: Array.from(checkboxes).slice(0, 7).map(c => c.checked ? "V" : "-"),
+            perawat: Array.from(checkboxes).slice(7, 10).map(c => c.checked ? "YES" : "NO"),
+            namaPwt: [
+                document.getElementById("headPwt1").value,
+                document.getElementById("headPwt2").value,
+                document.getElementById("headSaksi").value
+            ]
+        };
+
+        btn.disabled = true;
+        btn.innerText = "Sinking...";
+
+        try {
+            await fetch(SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify(payload)
+            });
+            alert("Data " + namaPasien + " Terkirim ke Spreadsheet!");
+            btn.innerText = "Terkirim";
+            btn.style.background = "#bdc3c7";
+        } catch (e) {
+            alert("Gagal mengirim data.");
+            btn.disabled = false;
+            btn.innerText = "Kirim";
+        }
+    }
+
+    // Tambah baris pertama saat load
+    window.onload = addRow;
+</script>
+
+</body>
+</html>
